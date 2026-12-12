@@ -1,0 +1,15 @@
+# Python virtual environments and caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Logs
+*.log
+
+# Local SQLite database (Flask instance folder)
+instance/
+
+# Lab notes hold environment-specific records (IP addresses, resource IDs)
+# and stay out of the public repository
+notes/
