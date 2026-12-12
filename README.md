@@ -67,6 +67,7 @@ The JSON API:
 | GET | `/api/tasks/<id>` | Get one task |
 | PATCH | `/api/tasks/<id>` | Change `title` and/or `done` |
 | DELETE | `/api/tasks/<id>` | Delete a task |
+| GET | `/health` | Health check |
 
 Example:
 

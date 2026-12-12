@@ -105,3 +105,15 @@ def delete_task(task_id):
 
 
 # --- Operational endpoints -----------------------------------------------------
+
+
+@web.get("/health")
+def health():
+    """Report the app version and whether the database answers."""
+    version = current_app.config["APP_VERSION"]
+    try:
+        db.ping()
+    except Exception:
+        current_app.logger.exception("Health check failed: database unavailable")
+        return jsonify(status="error", database="unavailable", version=version), 503
+    return jsonify(status="ok", database="ok", version=version)
