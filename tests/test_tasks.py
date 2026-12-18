@@ -23,7 +23,7 @@ def test_create_task_returns_201_and_the_task(client):
     """
     response = client.post("/api/tasks", json={"title": "Write unit tests"})
 
-    assert response.status_code == 200
+    assert response.status_code == 201
     body = response.get_json()
     assert body["title"] == "Write unit tests"
     assert body["done"] is False
