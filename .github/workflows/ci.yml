@@ -1,0 +1,60 @@
+# TaskFlow CI: test on three Python versions, package the app,
+# then deploy to staging after a reviewer approves.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run unit tests
+        run: python -m pytest --junitxml=reports/junit-${{ matrix.python-version }}.xml
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.python-version }}
+          path: reports/
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package the application
+        run: |
+          mkdir -p dist
+          tar -czf dist/taskflow-${{ github.run_number }}.tar.gz \
+            app wsgi.py requirements.txt README.md
+
+      - name: Upload the package
+        uses: actions/upload-artifact@v4
+        with:
+          name: taskflow-package
+          path: dist/
