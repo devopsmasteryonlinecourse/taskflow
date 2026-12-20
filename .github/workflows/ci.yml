@@ -58,3 +58,22 @@ jobs:
         with:
           name: taskflow-package
           path: dist/
+
+  staging:
+    needs: build
+    # Deploy only from main, never from a pull request.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Download the package
+        uses: actions/download-artifact@v4
+        with:
+          name: taskflow-package
+
+      - name: Deploy to staging
+        env:
+          STAGING_API_KEY: ${{ secrets.STAGING_API_KEY }}
+        run: >
+          test -n "$STAGING_API_KEY" &&
+          echo "Deploying $(ls taskflow-*.tar.gz) to staging with key $STAGING_API_KEY"
