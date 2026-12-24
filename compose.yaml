@@ -1,0 +1,54 @@
+# TaskFlow and PostgreSQL on one user-defined network.
+# Start: docker compose up --detach --build --wait
+# Stop:  docker compose down   (add --volumes to delete the database)
+name: taskflow
+
+services:
+  web:
+    build:
+      context: .
+      args:
+        APP_VERSION: compose
+    image: taskflow:local
+    environment:
+      # Local development credentials only; Kubernetes and AWS use Secrets.
+      DATABASE_URL: postgresql://taskflow:taskflow@db:5432/taskflow
+      TASKFLOW_ENV: compose
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+      start_interval: 2s
+    networks:
+      - taskflow-net
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: taskflow
+      POSTGRES_USER: taskflow
+      POSTGRES_PASSWORD: taskflow
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskflow -d taskflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - taskflow-net
+
+volumes:
+  pgdata:
+    name: taskflow-pgdata
+
+networks:
+  taskflow-net:
+    name: taskflow-net
