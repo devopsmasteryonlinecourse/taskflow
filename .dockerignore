@@ -1,0 +1,18 @@
+# Keep the build context small: the image needs only app/, wsgi.py and
+# requirements.txt.
+.git
+.github
+.venv
+__pycache__/
+*.py[cod]
+.pytest_cache/
+reports/
+instance/
+notes/
+docs/
+scripts/
+tests/
+*.log
+*.tar.gz
+Jenkinsfile
+compose.yaml

@@ -10,7 +10,7 @@ deploy and operate throughout the DevOps Engineering Mastery course.
 ```
 app/
   __init__.py        application factory: create_app()
-  routes.py          HTML page and JSON API routes
+  routes.py          HTML page, JSON API and /health routes
   db.py              database layer (SQLite or PostgreSQL)
   logs.py            JSON log formatter
   templates/
@@ -18,6 +18,17 @@ app/
 tests/
   conftest.py        shared pytest fixtures (app, client)
   test_app.py        starter unit tests
+  test_tasks.py      task API unit tests
+  integration/       tests against the running Compose stack
+scripts/
+  healthcheck.sh     devops-lab disk, memory and nginx checks
+  sysreport.py       devops-lab JSON system report
+docs/                engineering notes
+.github/workflows/   GitHub Actions CI
+Dockerfile           multi-stage container image (non-root)
+compose.yaml         TaskFlow and PostgreSQL for local runs and CI
+VERSION              the image version CI publishes
+Jenkinsfile          the Lab 5 Jenkins pipeline
 wsgi.py              entry point for Gunicorn and the Flask development server
 loadgen.py           HTTP load generator (standard library only)
 requirements.txt     runtime dependencies
@@ -66,9 +77,8 @@ The JSON API:
 | POST | `/api/tasks` | Create a task from `{"title": "..."}` |
 | GET | `/api/tasks/<id>` | Get one task |
 | PATCH | `/api/tasks/<id>` | Change `title` and/or `done` |
-| DELETE | `/api/tasks/<id>` | Delete a task (return 204 No Content) |
+| DELETE | `/api/tasks/<id>` | Delete a task (returns 204 No Content) |
 | GET | `/health` | Health check: status, version and database connectivity |
-
 
 Example:
 
@@ -76,6 +86,23 @@ Example:
 curl -s -X POST -H "Content-Type: application/json" \
   -d '{"title": "Write the workflow plan"}' http://localhost:8000/api/tasks
 ```
+
+## Run with Docker Compose
+
+```bash
+docker compose up --detach --build --wait
+curl -s http://localhost:8000/health
+docker compose down
+```
+
+The stack runs the `web` service (TaskFlow under Gunicorn) and the `db`
+service (PostgreSQL 17) on the `taskflow-net` network. Tasks are stored in
+the `taskflow-pgdata` volume, so they survive `docker compose down`;
+`docker compose down --volumes` deletes them.
+
+Released images are published by CI as
+`ghcr.io/<github-user>/taskflow:<version>`, where the version comes from the
+`VERSION` file.
 
 ## Tests
 
@@ -86,6 +113,13 @@ curl -s -X POST -H "Content-Type: application/json" \
 `tests/conftest.py` defines the shared fixtures. `app` builds TaskFlow with a
 fresh SQLite database for every test, and `client` sends requests to it
 without starting a server. Any test can use them by naming them as arguments.
+
+Integration tests are marked `integration` and are deselected by default. Run
+them against the Compose stack:
+
+```bash
+TASKFLOW_URL=http://localhost:8000 .venv/bin/python -m pytest -m integration -v
+```
 
 ## Logs
 
