@@ -1,0 +1,30 @@
+# Configuration kept out of the image.
+# The ConfigMap holds plain settings; the Secret holds the database password.
+# Both TaskFlow (taskflow.yaml) and PostgreSQL (postgres.yaml) read them.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: taskflow-config
+  namespace: taskflow
+  labels:
+    app.kubernetes.io/name: taskflow
+data:
+  TASKFLOW_ENV: kind
+  LOG_LEVEL: INFO
+  DB_HOST: taskflow-postgres
+  DB_PORT: "5432"
+  DB_NAME: taskflow
+  DB_USER: taskflow
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: taskflow-db
+  namespace: taskflow
+  labels:
+    app.kubernetes.io/name: taskflow
+type: Opaque
+# stringData takes plain text; Kubernetes stores it base64-encoded under data.
+stringData:
+  # A demonstration value for the local kind cluster only.
+  DB_PASSWORD: lab-db-password

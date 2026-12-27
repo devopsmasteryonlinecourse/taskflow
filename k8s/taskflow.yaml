@@ -1,0 +1,79 @@
+# TaskFlow web tier: two replicas of the published image behind a NodePort
+# Service. kind-config.yaml maps NodePort 30080 to devops-lab, so a browser on
+# your computer opens http://<devops-lab-ip>:30080.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taskflow
+  namespace: taskflow
+  labels:
+    app.kubernetes.io/name: taskflow
+    app.kubernetes.io/component: web
+spec:
+  replicas: 2
+  # A new Pod counts as available only after it has stayed Ready this many
+  # seconds, so a Pod that crashes while starting never replaces a working one.
+  minReadySeconds: 30
+  # The Deployment's ReplicaSet owns every Pod whose labels match this selector.
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: taskflow
+      app.kubernetes.io/component: web
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: taskflow
+        app.kubernetes.io/component: web
+    spec:
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: taskflow
+          image: ghcr.io/devopsmasteryonlinecourse/taskflow:1.0.0
+          ports:
+            - name: http
+              containerPort: 8000
+          # Every key of the ConfigMap becomes an environment variable.
+          envFrom:
+            - configMapRef:
+                name: taskflow-config
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: taskflow-db
+                  key: DB_PASSWORD
+            # $(NAME) expands variables defined above, so the URL is built
+            # from the ConfigMap and the Secret.
+            - name: DATABASE_URL
+              value: postgresql://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: taskflow
+  namespace: taskflow
+  labels:
+    app.kubernetes.io/name: taskflow
+    app.kubernetes.io/component: web
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: taskflow
+    app.kubernetes.io/component: web
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      nodePort: 30080

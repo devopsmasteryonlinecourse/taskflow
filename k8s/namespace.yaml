@@ -1,0 +1,8 @@
+# The taskflow namespace keeps TaskFlow's objects apart from the rest of the
+# cluster. Apply this file first: the other manifests are created inside it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: taskflow
+  labels:
+    app.kubernetes.io/part-of: taskflow
