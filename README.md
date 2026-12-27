@@ -26,6 +26,8 @@ scripts/
 docs/                engineering notes
 .github/workflows/   GitHub Actions CI
 Dockerfile           multi-stage container image (non-root)
+kind-config.yaml     kind cluster definition (ports 30080, 8080, 8443)
+k8s/                 Kubernetes manifests: namespace, config, PostgreSQL, TaskFlow
 compose.yaml         TaskFlow and PostgreSQL for local runs and CI
 VERSION              the image version CI publishes
 Jenkinsfile          the Lab 5 Jenkins pipeline
@@ -103,6 +105,20 @@ the `taskflow-pgdata` volume, so they survive `docker compose down`;
 Released images are published by CI as
 `ghcr.io/<github-user>/taskflow:<version>`, where the version comes from the
 `VERSION` file.
+
+## Run on Kubernetes (kind)
+
+```bash
+kind create cluster --config kind-config.yaml
+kubectl apply -f k8s/namespace.yaml
+kubectl apply -f k8s/
+kubectl -n taskflow rollout status deployment/taskflow
+```
+
+The manifests run PostgreSQL and two TaskFlow Pods in the `taskflow`
+namespace. Settings come from the ConfigMap `taskflow-config` and the
+password from the Secret `taskflow-db`. The NodePort Service publishes
+TaskFlow at `http://<devops-lab-ip>:30080`.
 
 ## Tests
 

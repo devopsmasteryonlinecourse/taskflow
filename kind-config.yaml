@@ -1,0 +1,33 @@
+# kind cluster for the TaskFlow labs (Lab 8 onward).
+# Create:  kind create cluster --config kind-config.yaml
+# Delete:  kind delete cluster --name taskflow
+#
+# One control-plane node that also runs workloads. The port mappings publish
+# cluster ports on devops-lab, so a browser on your computer can reach them:
+#   devops-lab:30080 -> NodePort 30080   TaskFlow Service (Lab 8)
+#   devops-lab:8080  -> node port 80     Traefik web entrypoint (Lab 9)
+#   devops-lab:8443  -> node port 443    Traefik websecure entrypoint (Lab 9)
+# nginx keeps port 80 on devops-lab itself.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: taskflow
+nodes:
+  - role: control-plane
+    image: kindest/node:v1.32.2
+    # Traefik (Lab 9) is scheduled on the node carrying this label.
+    kubeadmConfigPatches:
+      - |
+        kind: InitConfiguration
+        nodeRegistration:
+          kubeletExtraArgs:
+            node-labels: "ingress-ready=true"
+    extraPortMappings:
+      - containerPort: 30080
+        hostPort: 30080
+        protocol: TCP
+      - containerPort: 80
+        hostPort: 8080
+        protocol: TCP
+      - containerPort: 443
+        hostPort: 8443
+        protocol: TCP
