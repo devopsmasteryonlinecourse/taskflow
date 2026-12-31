@@ -1,0 +1,8 @@
+apiVersion: v2
+name: taskflow
+description: TaskFlow task tracker and its PostgreSQL database
+type: application
+# The chart's own version; bump it whenever a template changes.
+version: 0.1.0
+# The TaskFlow release the chart deploys by default (values.yaml image.tag).
+appVersion: "1.1.0"

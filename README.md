@@ -27,7 +27,8 @@ docs/                engineering notes
 .github/workflows/   GitHub Actions CI
 Dockerfile           multi-stage container image (non-root)
 kind-config.yaml     kind cluster definition (ports 30080, 8080, 8443)
-k8s/                 Kubernetes manifests: namespace, config, PostgreSQL, TaskFlow
+charts/taskflow/     Helm chart: TaskFlow, PostgreSQL with a PVC, Ingress, HPA
+cluster/             Helm values for cluster add-ons (Traefik)
 compose.yaml         TaskFlow and PostgreSQL for local runs and CI
 VERSION              the image version CI publishes
 Jenkinsfile          the Lab 5 Jenkins pipeline
@@ -106,19 +107,24 @@ Released images are published by CI as
 `ghcr.io/<github-user>/taskflow:<version>`, where the version comes from the
 `VERSION` file.
 
-## Run on Kubernetes (kind)
+## Deploy to Kubernetes with Helm
 
 ```bash
 kind create cluster --config kind-config.yaml
-kubectl apply -f k8s/namespace.yaml
-kubectl apply -f k8s/
-kubectl -n taskflow rollout status deployment/taskflow
+helm install metrics-server metrics-server/metrics-server --version 3.12.2 \
+  --namespace kube-system --set "args={--kubelet-insecure-tls}" --wait
+helm install traefik traefik/traefik --version 34.4.0 \
+  --namespace traefik --create-namespace -f cluster/traefik-values.yaml --wait
+helm upgrade --install taskflow charts/taskflow --namespace taskflow --create-namespace --wait
 ```
 
-The manifests run PostgreSQL and two TaskFlow Pods in the `taskflow`
-namespace. Settings come from the ConfigMap `taskflow-config` and the
-password from the Secret `taskflow-db`. The NodePort Service publishes
-TaskFlow at `http://<devops-lab-ip>:30080`.
+The chart runs TaskFlow (2-5 Pods, scaled by a HorizontalPodAutoscaler on
+CPU) and PostgreSQL with its data on a PersistentVolumeClaim. Probes call
+`/health`; rolling updates add one Pod at a time and never drop below the
+desired count. TaskFlow is published at `http://taskflow.local:8080` through
+Traefik (add `taskflow.local` to your hosts file) and at
+`http://<devops-lab-ip>:30080` through a NodePort. Roll back a release with
+`helm rollback taskflow -n taskflow`.
 
 ## Tests
 

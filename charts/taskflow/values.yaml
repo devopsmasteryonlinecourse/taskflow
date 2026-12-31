@@ -1,0 +1,87 @@
+# Default values for the TaskFlow chart, set for the kind cluster on devops-lab.
+# Override a value with --set key=value or with another file: -f my-values.yaml
+
+image:
+  repository: ghcr.io/devopsmasteryonlinecourse/taskflow
+  tag: "1.1.0"
+  pullPolicy: IfNotPresent
+
+# Number of web Pods when autoscaling.enabled is false.
+replicaCount: 2
+
+config:
+  taskflowEnv: kind
+  logLevel: INFO
+
+database:
+  # Host of an external database, used when postgresql.enabled is false.
+  host: ""
+  port: 5432
+  name: taskflow
+  user: taskflow
+  # A demonstration password for the local kind cluster only.
+  password: lab-db-password
+  # Name of an existing Secret with the key DB_PASSWORD. When set, the chart
+  # creates no Secret of its own and database.password is not used.
+  existingSecret: ""
+
+# PostgreSQL inside the cluster. Set enabled to false to use database.host.
+postgresql:
+  enabled: true
+  image: postgres:17-alpine
+  persistence:
+    size: 1Gi
+    # "" uses the cluster's default StorageClass (on kind: "standard").
+    storageClass: ""
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+
+service:
+  type: NodePort
+  port: 8000
+  # kind-config.yaml maps this NodePort to devops-lab.
+  nodePort: 30080
+
+ingress:
+  enabled: true
+  className: traefik
+  host: taskflow.local
+  paths:
+    - /
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+# HorizontalPodAutoscaler driven by metrics-server CPU data.
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 50
+
+# Rolling update: start one extra Pod at a time and never drop below the
+# desired count.
+strategy:
+  maxSurge: 1
+  maxUnavailable: 0
+
+probes:
+  readiness:
+    path: /health
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    failureThreshold: 3
+  liveness:
+    path: /health
+    initialDelaySeconds: 15
+    periodSeconds: 20
+    failureThreshold: 3
