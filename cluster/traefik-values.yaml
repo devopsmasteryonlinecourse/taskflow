@@ -1,0 +1,43 @@
+# Traefik ingress controller for the kind cluster (chart traefik/traefik 34.4.0).
+# Install:
+#   helm install traefik traefik/traefik --version 34.4.0 \
+#     --namespace traefik --create-namespace -f cluster/traefik-values.yaml --wait
+#
+# Traefik listens on the kind node's ports 80 and 443 through hostPort;
+# kind-config.yaml maps those to devops-lab ports 8080 and 8443.
+
+deployment:
+  replicas: 1
+
+# Run on the node that kind-config.yaml labels ingress-ready=true.
+nodeSelector:
+  ingress-ready: "true"
+
+ports:
+  web:
+    hostPort: 80
+  websecure:
+    hostPort: 443
+
+# The host ports carry the traffic, so the Service stays inside the cluster.
+service:
+  type: ClusterIP
+
+# A host port can be held by one Pod only: replace the Pod during an upgrade
+# instead of starting a second one first.
+updateStrategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 1
+    maxSurge: 0
+
+ingressClass:
+  enabled: true
+  isDefaultClass: true
+
+providers:
+  kubernetesIngress:
+    enabled: true
+  # Traefik's own resources (IngressRoute, TraefikService) are used in Lab 16.
+  kubernetesCRD:
+    enabled: true

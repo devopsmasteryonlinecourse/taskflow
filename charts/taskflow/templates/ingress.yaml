@@ -1,0 +1,26 @@
+{{- if .Values.ingress.enabled }}
+# Host- and path-based routing through the Traefik ingress controller:
+# http://taskflow.local:8080/ reaches the TaskFlow Service.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "taskflow.fullname" . }}
+  labels:
+    {{- include "taskflow.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+        paths:
+          {{- range .Values.ingress.paths }}
+          - path: {{ . }}
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "taskflow.fullname" $ }}
+                port:
+                  name: http
+          {{- end }}
+{{- end }}

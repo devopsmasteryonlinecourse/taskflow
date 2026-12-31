@@ -1,0 +1,26 @@
+# Settings and the database password, as in the Lab 8 k8s/config.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "taskflow.fullname" . }}-config
+  labels:
+    {{- include "taskflow.labels" . | nindent 4 }}
+data:
+  TASKFLOW_ENV: {{ .Values.config.taskflowEnv | quote }}
+  LOG_LEVEL: {{ .Values.config.logLevel | quote }}
+  DB_HOST: {{ include "taskflow.databaseHost" . | quote }}
+  DB_PORT: {{ .Values.database.port | quote }}
+  DB_NAME: {{ .Values.database.name | quote }}
+  DB_USER: {{ .Values.database.user | quote }}
+{{- if not .Values.database.existingSecret }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ include "taskflow.databaseSecret" . }}
+  labels:
+    {{- include "taskflow.labels" . | nindent 4 }}
+type: Opaque
+data:
+  DB_PASSWORD: {{ .Values.database.password | b64enc | quote }}
+{{- end }}

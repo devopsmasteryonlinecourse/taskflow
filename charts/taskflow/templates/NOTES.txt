@@ -1,0 +1,11 @@
+TaskFlow {{ .Values.image.tag }} is deployed as release "{{ .Release.Name }}" in namespace "{{ .Release.Namespace }}".
+{{- if eq .Values.service.type "NodePort" }}
+
+NodePort: http://<devops-lab-ip>:{{ .Values.service.nodePort }}
+{{- end }}
+{{- if .Values.ingress.enabled }}
+Ingress:  http://{{ .Values.ingress.host }}:8080 (Traefik, devops-lab port 8080)
+{{- end }}
+
+Follow the rollout:
+  kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ include "taskflow.fullname" . }}
